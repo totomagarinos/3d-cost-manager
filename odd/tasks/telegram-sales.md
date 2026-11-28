@@ -69,7 +69,7 @@ that is guessed is worse than a cost that is absent: it silently distorts profit
 - `Figura Goku 30cm 30000` creates a sale titled `Figura Goku 30cm` with `salePrice: 30000`.
 - `Lampara` (no number) creates nothing and asks for the price.
 - `30000` (no title) creates nothing and asks for the product.
-- The expanded sale row shows "Sin costear" instead of an empty breakdown.
+- The expanded sale row shows "Costo desconocido" instead of an empty breakdown.
 
 ## Checks
 
@@ -84,8 +84,15 @@ that is guessed is worse than a cost that is absent: it silently distorts profit
 - Verified end to end with fake Telegram payloads against the real DB: `Lampara 30.000`
   and `Figura Goku 30cm 30000` created sales with no `cost` field; `Lampara` and
   `30000` created nothing and were answered with the expected format. Test data removed.
+- WU3 shipped: webhook registered at `https://3dcostmanager.com/api/telegram/webhook`
+  with a `secret_token`; `getWebhookInfo` reports no errors and
+  `allowed_updates: ["message"]`. Verified from a real phone: linking and a sale both
+  worked in production.
+- Production deploy note: `docker-compose.yml` reads the root `.env`, so
+  `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` must live there.
 
 ## Next step
 
-WU3 (register the webhook: public HTTPS URL plus `secret_token`), then WU4 (frontend
-linking UI). Option C (product catalog) stays deferred until both ship.
+WU4 (frontend linking UI: a button that requests a link code and shows
+`t.me/CostManager3DBot?start=CODE`). Option C (product catalog) stays deferred until
+WU4 ships.
