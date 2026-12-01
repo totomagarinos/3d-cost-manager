@@ -115,3 +115,8 @@ fixes it, and the queued updates are delivered.
   the Telegram webhook stopped delivering (2 pending updates).
 - 2026-12-01 20:43 UTC — renewed manually after stopping the `web` container.
   New expiry: 2027-03-01.
+- 2026-12-01 22:10 UTC — pre/post hooks installed under
+  `/etc/letsencrypt/renewal-hooks/` and verified with `certbot renew --dry-run`.
+  `certbot.timer` confirmed active (last run 06:14 UTC, next 22:36 UTC), so the
+  renewal is now unattended. Next real renewal is due around 2027-01-30, when the
+  certificate enters its 30-day window.
