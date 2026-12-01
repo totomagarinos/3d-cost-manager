@@ -50,12 +50,30 @@ Expected: `200 0`.
 
 ## Make it automatic
 
-Edit `/etc/letsencrypt/renewal/3dcostmanager.com.conf` and add:
+Use the hook directories instead of editing the renewal config. Certbot rewrites
+`/etc/letsencrypt/renewal/3dcostmanager.com.conf` on its own, so a typo there breaks
+renewal silently; the hook directories are the supported surface and require no edits
+to the certificate configuration.
 
-```ini
-pre_hook = cd /ruta/al/proyecto && docker compose stop web
-post_hook = cd /ruta/al/proyecto && docker compose start web
+```bash
+sudo mkdir -p /etc/letsencrypt/renewal-hooks/pre /etc/letsencrypt/renewal-hooks/post
+
+sudo tee /etc/letsencrypt/renewal-hooks/pre/stop-web.sh >/dev/null <<'EOF'
+#!/bin/sh
+cd /ruta/al/proyecto && docker compose stop web
+EOF
+
+sudo tee /etc/letsencrypt/renewal-hooks/post/start-web.sh >/dev/null <<'EOF'
+#!/bin/sh
+cd /ruta/al/proyecto && docker compose start web
+EOF
+
+sudo chmod +x /etc/letsencrypt/renewal-hooks/pre/stop-web.sh
+sudo chmod +x /etc/letsencrypt/renewal-hooks/post/start-web.sh
 ```
+
+The `post` hook runs even when the renewal fails, so a failure never leaves the site
+down. Restarting the container is what reloads nginx with the new certificate.
 
 Then confirm the timer exists:
 
@@ -64,11 +82,24 @@ systemctl list-timers | grep -i certbot
 sudo systemctl enable --now certbot.timer    # if missing
 ```
 
+The timer is what actually triggers the renewal; without it the hooks never run.
+
 Test the full cycle (this briefly takes the site down):
 
 ```bash
 sudo certbot renew --dry-run
 ```
+
+Expected output includes both hook lines and ends with
+`Congratulations, all simulated renewals succeeded`.
+
+`Hook 'pre-hook' ran with error output:` is cosmetic, not a failure. Certbot labels
+any stderr output as "error output", and `docker compose stop/start` writes its
+`Container ... Stopping` progress lines to stderr. The exit code is what matters, and
+the run is healthy as long as the simulated renewal reports success.
+
+The certificate covers both `3dcostmanager.com` and `www.3dcostmanager.com`; certbot
+renews both names in one request.
 
 ## An expired certificate also breaks Telegram
 
