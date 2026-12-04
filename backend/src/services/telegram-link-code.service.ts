@@ -34,3 +34,7 @@ export const consumeLinkCode = async (code: string, chatId: string) => {
     { new: true },
   );
 };
+
+export const deleteLinkCodes = async (userId: string) => {
+  await TelegramLinkCode.deleteMany({ userId });
+};
