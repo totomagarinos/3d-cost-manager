@@ -36,7 +36,7 @@
         />
         <app-custom-input
           [control]="calculatorForm.get('partsPrice')"
-          label="Precio impresora"
+          label="Precio repuestos"
           suffix="$"
         />
         <app-custom-input
@@ -58,5 +58,80 @@
         }
       </button>
     </form>
+  </div>
+  <div class="mt-8 bg-[#101012] rounded-xl p-8 text-white border border-gray-500 shadow-xl">
+    <h2 class="text-2xl font-bold mb-2">Telegram</h2>
+    <p class="text-gray-400 mb-6">Registrá ventas desde el celular mandándole un mensaje al bot.</p>
+
+    @if (telegramError()) {
+      <div
+        role="alert"
+        class="bg-red-900/50 border border-red-500 text-red-300 px-4 py-3 rounded-lg mb-4"
+      >
+        {{ telegramError() }}
+      </div>
+    }
+
+    @if (telegramLinked()) {
+      <div
+        role="status"
+        class="bg-green-900/50 border border-green-500 text-green-400 px-4 py-3 rounded-lg"
+      >
+        ✅ Tu cuenta está vinculada. Podés registrar ventas desde Telegram.
+      </div>
+      <button
+        type="button"
+        [disabled]="telegramUnlinking()"
+        (click)="unlinkTelegram()"
+        class="mt-4 w-full bg-transparent border border-gray-600 hover:border-red-500 hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed text-gray-400 font-semibold py-3 rounded-lg transition-colors"
+      >
+        @if (telegramUnlinking()) {
+          Desvinculando…
+        } @else {
+          Desvincular cuenta
+        }
+      </button>
+    } @else if (botLink(); as link) {
+      <a
+        [href]="link"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="block bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-4 rounded-lg text-center mb-4 transition-colors"
+      >
+        Abrir &#64;{{ botUsername }} en Telegram
+      </a>
+
+      <p class="text-sm text-gray-400 mb-4">
+        Si no abre solo, mandale este código al bot:
+        <code class="bg-black/40 px-2 py-1 rounded">{{ telegramCode() }}</code>
+        · válido 15 minutos
+      </p>
+
+      <button
+        type="button"
+        [disabled]="telegramChecking()"
+        (click)="loadTelegramStatus()"
+        class="w-full bg-gray-700 hover:bg-gray-600 disabled:bg-gray-800 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-colors"
+      >
+        @if (telegramChecking()) {
+          Verificando…
+        } @else {
+          Ya lo vinculé
+        }
+      </button>
+    } @else {
+      <button
+        type="button"
+        [disabled]="telegramLoading()"
+        (click)="generateTelegramCode()"
+        class="w-full bg-cyan-500 hover:bg-cyan-600 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-4 rounded-lg transition-colors"
+      >
+        @if (telegramLoading()) {
+          Generando…
+        } @else {
+          Vincular Telegram
+        }
+      </button>
+    }
   </div>
 </div>
