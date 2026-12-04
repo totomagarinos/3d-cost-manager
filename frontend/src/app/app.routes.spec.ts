@@ -42,7 +42,6 @@ describe('App Routes', () => {
       machineWearPerHour: 4320,
       partsPrice: 150000,
       errorMarginPercentage: 5,
-      laborCostPerHour: 2000,
     });
     tick();
 

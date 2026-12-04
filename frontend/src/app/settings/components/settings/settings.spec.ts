@@ -8,13 +8,15 @@ import { By } from '@angular/platform-browser';
 import { Settings } from '../../models/settings.model';
 import { SettingsService } from '../../services/settings.service';
 import { Settings as SettingsComponent } from './settings';
+import { environment } from '../../../../environments/environment';
 
 describe('SettingsComponent', () => {
   let component: SettingsComponent;
   let fixture: ComponentFixture<SettingsComponent>;
   let service: SettingsService;
   let httpMock: HttpTestingController;
-  const apiUrl = 'http://localhost:4000/api/settings';
+  const apiUrl = environment.settingsApiUrl;
+  const telegramApiUrl = environment.telegramApiUrl;
 
   const mockSettings: Settings = {
     electricityPricePerKwH: 140,
@@ -22,7 +24,6 @@ describe('SettingsComponent', () => {
     machineWearPerHour: 4320,
     partsPrice: 150000,
     errorMarginPercentage: 5,
-    laborCostPerHour: 2000,
   };
 
   beforeEach(async () => {
@@ -39,14 +40,14 @@ describe('SettingsComponent', () => {
     httpMock.verify();
   });
 
-  function initComponent() {
+  // ngOnInit fires two requests: the settings GET and the Telegram status GET.
+  function initComponent(telegramLinked = false) {
     fixture = TestBed.createComponent(SettingsComponent);
     component = fixture.componentInstance;
-    component.ngOnInit();
+    fixture.detectChanges();
 
-    // Flush the GET request from loadSettings()
-    const req = httpMock.expectOne(apiUrl);
-    req.flush(mockSettings);
+    httpMock.expectOne(apiUrl).flush(mockSettings);
+    httpMock.expectOne(`${telegramApiUrl}/status`).flush({ linked: telegramLinked });
 
     fixture.detectChanges();
   }
@@ -58,17 +59,17 @@ describe('SettingsComponent', () => {
     expect(titleEl.nativeElement.textContent).toContain('Ajustes / Costos Fijos');
   });
 
-  it('should render all 6 CustomInput fields with correct labels', () => {
+  it('should render the 5 CustomInput fields with correct labels', () => {
     initComponent();
     const labels = fixture.debugElement.queryAll(By.css('label'));
     const labelTexts = labels.map((l) => l.nativeElement.textContent.trim());
 
+    expect(labelTexts.length).toBe(5);
     expect(labelTexts).toContain('Precio electricidad');
     expect(labelTexts).toContain('Consumo impresora');
     expect(labelTexts).toContain('Desgaste máquina');
-    expect(labelTexts).toContain('Precio impresora');
+    expect(labelTexts).toContain('Precio repuestos');
     expect(labelTexts).toContain('Margen de error');
-    expect(labelTexts).toContain('Costo mano de obra');
   });
 
   it('should pre-populate form fields from service data on init', fakeAsync(() => {
@@ -81,7 +82,6 @@ describe('SettingsComponent', () => {
     expect(formValue.machineWearPerHour).toBe(4320);
     expect(formValue.partsPrice).toBe(150000);
     expect(formValue.errorMarginPercentage).toBe(5);
-    expect(formValue.laborCostPerHour).toBe(2000);
   }));
 
   it('should disable submit button while loading', fakeAsync(() => {
@@ -91,9 +91,7 @@ describe('SettingsComponent', () => {
     component.loading.set(true);
     fixture.detectChanges();
 
-    const submitBtn = fixture.debugElement.query(
-      By.css('button[type="submit"]'),
-    );
+    const submitBtn = fixture.debugElement.query(By.css('button[type="submit"]'));
     expect(submitBtn).not.toBeNull();
     expect(submitBtn.nativeElement.disabled).toBeTrue();
   }));
@@ -105,9 +103,7 @@ describe('SettingsComponent', () => {
     component.loading.set(false);
     fixture.detectChanges();
 
-    const submitBtn = fixture.debugElement.query(
-      By.css('button[type="submit"]'),
-    );
+    const submitBtn = fixture.debugElement.query(By.css('button[type="submit"]'));
     expect(submitBtn.nativeElement.disabled).toBeFalse();
   }));
 
@@ -127,7 +123,7 @@ describe('SettingsComponent', () => {
     initComponent();
     tick();
 
-    component.successMessage.set('Settings saved!');
+    component.successMessage.set('Configuración guardada');
     fixture.detectChanges();
 
     const successEl = fixture.debugElement.query(By.css('.text-green-400'));
@@ -141,7 +137,6 @@ describe('SettingsComponent', () => {
 
     spyOn(service, 'updateSettings').and.callThrough();
 
-    // Change a field
     component.calculatorForm.controls.electricityPricePerKwH.setValue(200);
     fixture.detectChanges();
 
@@ -165,29 +160,60 @@ describe('SettingsComponent', () => {
 
     expect(component.loading()).toBeTrue();
 
-    const patchReq = httpMock.expectOne(apiUrl);
-    patchReq.flush(mockSettings);
+    httpMock.expectOne(apiUrl).flush(mockSettings);
     tick();
 
     expect(component.loading()).toBeFalse();
   }));
 
   it('should set successMessage and clear it after 3 seconds', fakeAsync(() => {
-    jasmine.clock().install();
     initComponent();
     tick();
 
     component.onSubmit();
 
-    const patchReq = httpMock.expectOne(apiUrl);
-    patchReq.flush(mockSettings);
+    httpMock.expectOne(apiUrl).flush(mockSettings);
     tick();
 
     expect(component.successMessage()).toBe('Configuración guardada');
 
-    jasmine.clock().tick(3000);
+    tick(3000);
     expect(component.successMessage()).toBeNull();
-
-    jasmine.clock().uninstall();
   }));
+
+  it('should show the linked state when the account is linked', () => {
+    initComponent(true);
+
+    const statusEl = fixture.debugElement.query(By.css('[role="status"]'));
+    expect(statusEl).not.toBeNull();
+    expect(statusEl.nativeElement.textContent).toContain('vinculada');
+  });
+
+  it('should show the link button when the account is not linked', () => {
+    initComponent(false);
+
+    const buttonTexts = fixture.debugElement
+      .queryAll(By.css('button[type="button"]'))
+      .map((b) => b.nativeElement.textContent.trim());
+
+    expect(buttonTexts).toContain('Vincular Telegram');
+  });
+
+  it('should request a link code when the link button is clicked', () => {
+    initComponent(false);
+
+    const linkButton = fixture.debugElement
+      .queryAll(By.css('button[type="button"]'))
+      .find((b) => b.nativeElement.textContent.includes('Vincular Telegram'));
+
+    linkButton!.nativeElement.click();
+
+    const req = httpMock.expectOne(`${telegramApiUrl}/link-code`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ code: 'abc12345' });
+
+    fixture.detectChanges();
+
+    expect(component.telegramCode()).toBe('abc12345');
+  });
 });

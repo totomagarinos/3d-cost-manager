@@ -1,9 +1,6 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  provideHttpClientTesting,
-  HttpTestingController,
-} from '@angular/common/http/testing';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { SettingsService } from './settings.service';
 import { Settings } from '../models/settings.model';
 
@@ -18,7 +15,6 @@ describe('SettingsService', () => {
     machineWearPerHour: 4320,
     partsPrice: 150000,
     errorMarginPercentage: 5,
-    laborCostPerHour: 2000,
   };
 
   beforeEach(() => {
@@ -69,7 +65,6 @@ describe('SettingsService', () => {
         machineWearPerHour: 5000,
         partsPrice: 200000,
         errorMarginPercentage: 10,
-        laborCostPerHour: 2500,
       };
 
       let result: Settings | undefined;
