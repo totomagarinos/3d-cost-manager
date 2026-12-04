@@ -6,6 +6,7 @@ import {
 import {
   consumeLinkCode,
   createLinkCode,
+  deleteLinkCodes,
 } from "../services/telegram-link-code.service";
 import { User } from "../models";
 import { SaleService, TelegramService } from "../services";
@@ -112,5 +113,28 @@ telegramRouter.post(
     const code = await createLinkCode(userId);
 
     res.status(200).json({ code });
+  },
+);
+
+telegramRouter.get(
+  "/status",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    const user = await User.findById(req.user!.userId).select("telegramChatId");
+
+    res.status(200).json({ linked: Boolean(user?.telegramChatId) });
+  },
+);
+
+telegramRouter.delete(
+  "/link",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    const userId = req.user!.userId;
+
+    await User.findByIdAndUpdate(userId, { $unset: { telegramChatId: "" } });
+    await deleteLinkCodes(userId);
+
+    res.status(200).json({ linked: false });
   },
 );
